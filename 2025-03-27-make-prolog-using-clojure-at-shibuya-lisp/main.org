@@ -1,0 +1,573 @@
+#+title: Clojureで学ぶ/作るProlog
+#+author: conao3
+#+email: conao3@gmail.com
+#+date: 2025/03/27
+
+#+event: Shibuya.lisp lispmeetup #115 @株式会社トヨクモ
+
+#+begin_src elisp
+(defun org-babel-execute:clojure (body params)
+  "Dummy function to disable execution of Clojure code blocks."
+  (message "Clojure execution is disabled.")
+  nil)
+#+end_src
+
+#+RESULTS:
+:results:
+org-babel-execute:clojure
+:end:
+
+* はじめに
+- title: Clojureで学ぶ/作るProlog (前半!)
+- event: Shibuya.lisp lispmeetup #115 @株式会社トヨクモ
+- author: Conao3
+- date: 2025/03/27
+* 自己紹介
+- Conao3
+- 転職しました! (半年前に)
+  - 広島 → 目黒
+  - Pythonista -> Clojurian
+- せっかく上京してきたので遊んでくれる人募集してます！
+  - 具体的にはVim-jpの #event-ramen で「ラーメン行きたい」と呟くと召喚できます！
+- 趣味
+  - EmacsLisp
+    - Author: leaf, seml-mode, org-generate, keg,,,
+    - Co-maintainer: ddskk, cask,,,
+- 興味
+  - Lisp, Type, Compiler, GraphQL
+* 会場紹介
+- 株式会社トヨクモ
+  - ミッション: すべての人を非効率な仕事から解放する
+  - プロダクト
+    - 安否確認サービス2
+    - NotePM
+    - Scheduler
+    - Toyokumo kintoneApp
+      - FormBridge, kViewer, kMailer, PrintCreator, DataCollect, kBackup
+  - 技術スタック
+    - PHP(Symfony) + TypeScript(Vue.js)
+    - Clojure + ClojureScript(React)
+    - Clojure(GraphQL API) + TypeScript(Next.js)
+  - 推しポイント
+    - 「プロダクト」に責任を持てること
+      - 「横」ではなく「縦」方向の分業で、一つの機能に対してフロントエンド~バックエンドを同時に開発する。
+    - Clojureの利用
+      - 「技術スタック」のとおり、Clojureが第一線で活躍している
+    - 「[[https://practical-scheme.net/trans/beating-the-averages-j.html][普通のやつらの上を行け]] - Paul Graham」の精神を持ったメンバーとの仕事
+    - OSSへの貢献
+      - OSSへのコードの貢献はもちろん、自社OSSの公開を行なっている
+      - 寄付活動「[[https://oss.toyokumo.co.jp/][Thanks OSS Award]]」を継続的に行なっている
+        - 2024年下半期は約$30,000の支援
+        - 詳しくは「[[https://careers.toyokumo.co.jp/article/ossaward-i-y][OSSは「新しいこと」ではなく「続けてもらうこと」が重要 ーOSS開発者に継続的な支援を行うThanks OSS Awardについて]]」参照
+    - 技術カルチャー
+      - 取締役CTOとしてエンジニアリング部門の代表が経営に参加している
+      - 「1つのことをうまくやる」製品として、全社的にコアバリューを尊重した製品開発をしている
+  - We're hiring!
+    - 懇親会で話しかけてくださいー!
+    - 中途採用: https://www.toyokumo.co.jp/careers/software-engineer
+    - オウンドメディア: https://careers.toyokumo.co.jp/
+* アジェンダ
+- Clojureで学ぶ/作るProlog
+  - なぜPrologなのか
+  - Prologとは
+  - Clojureで作るProlog
+* なぜPrologなのか
+** clojure.core.logic
+- [[https://github.com/clojure/core.logic][clojure/core.logic]] - A logic programming library for Clojure & ClojureScript. =core.logic= offers Prolog-like relational programming, constraint logic programming, and nominal logic programming for Clojure.
+  - Clojureチームが開発している「論理プログラミング」のためのライブラリ
+  - どうやら世界には「論理プログラミング」というものがあるらしいぞ
+  - なんだこれは。。()
+- ライブラリの使い方
+  - 「ソルバー」が提供されており、アルゴリズムを記述するのではなく「ルール」を与えて解を求めてもらう
+    #+begin_src clojure
+    (add-lib 'org.clojure/core.logic {:mvn/version "1.1.0"})
+    (require '[clojure.core.logic :as l])
+    #+end_src
+
+    #+begin_src clojure
+    (l/run* [q]
+      (l/== q {:a 1 :b 2}))
+    ;;=> ({:a 1, :b 2})
+
+    (l/run* [q]
+      (l/== {:a q :b 2} {:a 1 :b 2}))
+    ;;=> (1)
+    #+end_src
+
+  - パターンマッチライブラリか。。？
+    #+begin_src clojure
+    (l/run* [q]
+      (l/conso 1 [2 q] [1 2 3]))
+    ;;=> (3)
+
+    (l/run* [q]
+      (l/membero 7 [1 3 8 q]))
+    ;;=> (7)
+    #+end_src
+
+  - パターンマッチライブラリにできないことができている
+    - 逆方向のマッチ
+  - わからん
+** Prolog、作りませんか
+- エンジニアの楽園 - [[https://vim-jp.org/docs/chat.html][vim-jp Slack]]
+  - conao3: 「Clojureチームが開発してる =clojure.core.logic= というのを見つけたんですが全くわからんです」
+  - tani: 「ちょうどいいですね! CommonLispでProlog作る本があるので一緒に読みませんか??」
+  - conao3: 「なにそれ????」
+- [[https://github.com/norvig/paip-lisp][norvig/paip-lisp]]
+  - 「Paradigms of Artificial Intelligence Programming」が全文公開されている
+  - 特にChapter11, 12がPrologを実装する話
+- [[https://scrapbox.io/vim-jp/PAIProlog%E3%82%92%E3%81%A4%E3%81%8F%E3%82%8D%E3%81%86%E3%81%AE%E4%BC%9A][PAIPrologをつくろうの会]]
+  - =vim-jp#lang-prolog= 爆誕
+  - 不定期に有志で輪読会を開催している
+  - 興味があればぜひ!
+* Prologとは
+** Prologの概観
+- 1972年、マルセイユ大学のアラン・カルメラウアーとフィリップ・ラッセルによって開発
+- フランス語の「programmation en logique」が由来
+- 主な処理系: AZ-Prolog, BProlog, Ciao Prolog, ECLiPSe, GNU Prolog, K-Prolog, Open Prolog, Poplog, Prolog Cafe, Prolog.NET, P#, SICStus Prolog, Strawberry Prolog, SWI-Prolog, YAP-Prolog
+  - Lispと似た状況
+  - ??「Prolog書く人より処理系の方が多い」
+- 「事実」と「規則」そして「質問」により処理を実行し解を得る
+- 一階述語論理に基づく
+** Prologの活用
+- 日本ではICOT(1982~1994)において、「第五世代コンピュータ」プロジェクトの中核を担った
+  - 第一世代: 真空管
+  - 第二世代: トランジスタ
+  - 第三世代: IC(集積回路)
+  - 第四世代: LSI(大規模集積回路)
+  - 第五世代: AI(人工知能)
+- Lispと共にルールベースの「エキスパートシステム」型の人工知能開発に利用された
+  - 第一次人工知能: 1960年代 推論と探索
+  - 第二次人工知能: 1980年代 ルールベース エキスパートシステム
+  - 第三次人工知能: 2000年~ ビッグデータ ディープラーニング
+- 「Prologへの入門 - I.Bratko 近代科学社」1986年著 1990年日本語訳出版
+  - > 中世において、すべての学者にとってラテン語とギリシャ語の知識は必須のものであった。当然のことながら、片方の言語しか知らない学者はこの2つの観点から世界を見ることにより得られる認識の欠如した欠陥学者であった。同じように今日の人工知能研究者もLispとPrologの両者に精通していなければ欠陥があることになる。なぜならこの2つの主要な人工知能用言語が広い視野にとって必須のものだからである - 本書冒頭はしがき
+  - 「強い言葉」
+** まとめ
+- Lispに興味がある我々にとって、LispとPrologは同じ時代を戦った戦友とも呼べる言語
+- エンジニア業界としても手続き型言語全盛時代から関数型言語が受け入れられるまで20年近くかかった
+- 次の20年に来るパラダイムチェンジは「論理型言語」
+- Prologやるぞ!!!
+* Clojureで作るProlog
+** 車輪の再発明
+- 「もの」を理解するためにはその「もの」を作ってみるのが最短
+- Lispが理解できない! -> Lispを作れば分かる
+- Prologが理解できない! -> Prologを作れば分かる(??)
+** [[https://github.com/norvig/paip-lisp][norvig/paip-lisp]] (再掲)
+- 「Paradigms of Artificial Intelligence Programming」が全文公開されている
+- 特にChapter11, 12がPrologを実装する話
+  - Chapter11: Prologインタプリタ
+  - Chapter12: Prologコンパイラ
+- CommonLispでの実装が紹介されている
+** 基本のアイデア
+- 「事実」と「関係」を記述し、「質問」をする
+- 「逆方向のパターンマッチ」をしたい
+- パターンマッチを順方向と逆方向と2回すればよい
+* Prolog
+** パターンマッチ
+*** 一致
+- こういうことがしたい
+  #+begin_src clojure
+  (t/deftest literal-match-test
+    (t/is (= 1 1))
+    (t/is (= {} (sut/pat-match 42 42)))
+    (t/is (nil? (sut/pat-match 42 43)))
+    (t/is (= '{x 42} (sut/pat-match '?x 42))))
+  #+end_src
+
+  - =nil= はマッチ失敗。
+  - マップでマッチ結果を返却する。
+  - 空マップは全体が一致したとき。
+  - 変数は =?= を前置したシンボル。
+- ここからスタートする
+  #+begin_src clojure
+  (defn pat-match
+    ([pattern input]
+     (pat-match pattern input {}))
+    ([pattern input bindings]
+     (cond
+       (nil? bindings) nil
+       (= pattern input) bindings)))
+  #+end_src
+
+- util
+  #+begin_src clojure
+  (defmacro trap
+    ([body]
+     `(trap ~body nil))
+    ([body fallback]
+     `(try
+        ~body
+        (catch Exception _#
+          ~fallback))))
+  (defn cdr
+    "commonlisp like cdr
+    care about notation of cons-cell.
+
+    nil => nil
+    (a) => nil
+    (a . nil) => nil
+    (a . ?x) => ?x"
+    [v]
+    (let [r (next v)]
+      (cond-> r
+        (and (seq? r) (= '. (first r)))
+        ((fn [a]
+           (when (not= 2 (count a))
+             (throw (ex-info "exact 1 element after `.'" {})))
+           (second a))))))
+  #+end_src
+
+*** 変数の導入
+- =?= を前置したシンボルを変数とする
+- こういうことがしたい
+  #+begin_src clojure
+  (t/deftest variable?-test
+    (t/is (= true (sut/variable? '?x)))
+    (t/is (= false (sut/variable? 'x)))
+    (t/is (= false (sut/variable? 1))))
+  #+end_src
+
+- こう。
+  #+begin_src clojure
+  (defn variable? [x]
+    (-> (some->> (trap (name x)) (re-find #"^\?"))
+        some?))
+  #+end_src
+
+- =pat-match= に新しい可能性を追加する
+  #+begin_src clojure
+  (defn match-variable [sym input bindings]
+    (cond
+      (find bindings sym) (when (= (sym bindings) input) bindings)
+      :else (assoc bindings sym input)))
+
+  (defn pat-match
+    ([pattern input]
+     (pat-match pattern input {}))
+    ([pattern input bindings]
+     (cond
+       (nil? bindings) nil
+       (= pattern input) bindings
+       (variable? pattern) (match-variable pattern input bindings))))
+  #+end_src
+
+*** 再帰的な比較
+- 再帰的にパターンマッチしたい
+- こういうことがしたい
+  #+begin_src clojure
+  (t/deftest test-sequential-pattern-match
+    (t/is (= {} (sut/pat-match [42 43] [42 43])))
+    (t/is (= '{?x 42} (sut/pat-match '[?x 43] [42 43])))
+    (t/is (nil? (sut/pat-match '[?x 43] [42 44])))
+    (t/is (= '{?x 42} (sut/pat-match '[[?x] 43] [[42] 43]))))
+  #+end_src
+
+- =pat-match= に新しい可能性を追加する
+  #+begin_src clojure
+  (defn pat-match
+    ([pattern input]
+     (pat-match pattern input {}))
+    ([pattern input bindings]
+     (cond
+       (nil? bindings) nil
+       (= pattern input) bindings
+       (variable? pattern) (match-variable pattern input bindings)
+       (and (sequential? pattern) (sequential? input))
+       (recur (cdr pattern) (cdr input)
+              (pat-match (first pattern) (first input) bindings)))))
+  #+end_src
+
+- できた。
+*** 応用例 - eliza
+- 原初の「AI」であるところのelizaを再現することができる
+  #+begin_src clojure
+  (def eliza-rules
+    ['(((?* ?x) hello (?* ?y))
+       (How do you do.  Please state your problem.))
+     '(((?* ?x) I want (?* ?y))
+       (What would it mean if you got ?y)
+       (Why do you want ?y)
+       (Suppose you got ?y soon))
+     '(((?* ?x) if (?* ?y))
+       (Do you really think its likely that ?y)
+       (Do you wish that ?y)
+       (What do you think about ?y)
+       (Really-- if ?y))
+     '(((?* ?x) no (?* ?y))
+       (Why not?)
+       (You are being a bit negative)
+       (Are you saying "NO" just to be negative?))
+     '(((?* ?x) I was (?* ?y))
+       (Were you really?)
+       (Perhaps I already knew you were ?y)
+       (Why do you tell me you were ?y now?))
+     '(((?* ?x) I feel (?* ?y))
+       (Do you often feel ?y ?))
+     '(((?* ?x) I felt (?* ?y))
+       (What other feelings do you have?))])
+  #+end_src
+
+- =?*= は正規表現の =*= っぽく動作する演算子とする (説明略)
+- 実装
+  #+begin_src clojure
+  (defn use-eliza-rules [input]
+    (let [[var text] (->> eliza-rules
+                          (some
+                           #(when-let [res (pat-match/pat-match (first %) input)]
+                              [res (rand-nth (rest %))])))]
+      (sublis (update-keys var #(->> % name (str "?") symbol)) text)))
+
+  (defn eliza []
+    (println (flatten (use-eliza-rules (read))))
+    (recur))
+  #+end_src
+
+- 動く、動くぞ!
+  #+begin_src clojure
+  user> (cljpaip.chapter6.eliza/eliza)
+  > (hello there)
+  (How do you do. Please state your problem.)
+  > (I want to test this program)
+  (Suppose you got to test this problem soon)
+  > (I could see if it works)
+  (Do you wish that it works)
+  > (no not really)
+  (You are being a bit negative)
+  > (no)
+  (Are you saying NO just to be negative?)
+  > (forget it-- i was wondering how general the program is)
+  (Perhaps I already knew you were wondering how general the program is)
+  > (i felt like it)
+  (What other feelings do you have?)
+  > (i feel this is enough)
+  (Do you often feel this is enough ?)
+  #+end_src
+
+** Unify
+- ようやく辿りついた。
+- パターンマッチにできない操作とは何か
+- 逆方向のマッチ
+- 逆方向のマッチを書けばいい
+- ここからスタート
+  #+begin_src clojure
+  (defn unify-variable [sym x bindings]
+    (cond
+      (find bindings sym) (when (= (sym bindings) x) bindings)
+      :else (assoc bindings sym x)))
+
+  (defn unify
+    ([x y]
+     (unify x y {}))
+    ([x y bindings]
+     (cond
+       (nil? bindings) nil
+       (= x y) bindings
+       (variable? x) (unify-variable x y bindings)
+       (and (sequential? x) (sequential? y))
+       (recur (cdr x) (cdr y)
+              (unify (first x) (first y) bindings)))))
+  #+end_src
+
+- =unify= においては入出力の区別はない。そのため以下の置換をした
+  - pat-match -> unify
+    - pattern -> x
+    - input -> y
+  - match-variable -> unify-variable
+    - input -> x
+- 当然ながらpat-matchにできていたことはできる
+  #+begin_src clojure
+  (t/deftest test-literal-match
+    (t/is (= 1 1))
+    (t/is (= {} (sut/unify 42 42)))
+    (t/is (nil? (sut/unify 42 43)))
+    (t/is (= '{?x 42} (sut/unify '?x 42))))
+
+  (t/deftest test-sequential-pattern-match
+    (t/is (= {} (sut/unify '(42 43) '(42 43))))
+    (t/is (= '{?x 42} (sut/unify '(?x 43) '(42 43))))
+    (t/is (nil? (sut/unify '(?x 43) '(42 44))))
+    (t/is (= '{?x 42} (sut/unify '((?x) 43) '((42) 43)))))
+  #+end_src
+
+*** 逆方向のマッチ
+- これがしたい
+  #+begin_src clojure
+  (t/deftest test-reverse-match
+    (let [a '(?x + 1)
+          b '(2 + ?y)]
+      (t/is (nil? (pat-match a b)))
+      (t/is (= '{?x 2 ?y 1} (unify a b)))))
+  #+end_src
+
+- 単に逆方向のマッチをするように書けばいい
+  #+begin_src clojure
+  (defn unify
+    ([x y]
+     (unify x y {}))
+    ([x y bindings]
+     (cond
+       (nil? bindings) nil
+       (= x y) bindings
+       (variable? x) (unify-variable x y bindings)
+       (variable? y) (unify-variable y x bindings)  ; new!
+       (and (sequential? x) (sequential? y))
+       (recur (cdr x) (cdr y)
+              (unify (first x) (first y) bindings)))))
+  #+end_src
+
+*** 変数の最小化
+- これがしたい
+  #+begin_src clojure
+  (t/deftest test-reverse-match
+    (let [a '(?x ?y)
+          b '(?y ?x)]
+      (t/is (= '{?x ?y, ?y ?x} (pat-match a b)))
+      (t/is (= '{?x ?y} (unify a b)))))
+  #+end_src
+
+- =unify-variable= に =x= が変数の場合、その変数の値を見るように変更する
+  #+begin_src clojure
+  (defn unify-variable [sym x bindings]
+    (cond
+      (find bindings sym) (when (= (sym bindings) x) bindings)
+      (and (variable? x) (find bindings x)) (when (= sym (x bindings)) bindings)
+      :else (assoc bindings sym x)))
+  #+end_src
+
+*** 推移律の実装
+- これがしたい
+  #+begin_src clojure
+  (t/deftest test-reverse-match
+    (let [a '(?x ?y 1)
+          b '(?y ?x ?x)]
+      (t/is (nil? (pat-match a b)))
+      (t/is (= '{?x ?y ?y 1} (unify a b)))))
+  #+end_src
+
+- =unify-variable= の実装で === の代わりに =unify= を使うようにすると良い。
+  #+begin_src clojure
+  (defn unify-variable [sym x bindings]
+    (cond
+      (find bindings sym) (unify (sym bindings) x bindings)
+      (and (variable? x) (find bindings x)) (unify sym (x bindings) bindings)
+      :else (assoc bindings sym x)))
+  #+end_src
+
+*** occurs-check
+- 無限に計算される場合がある
+  #+begin_src clojure
+  (t/deftest test-occurs-check
+    (t/is (nil? (unify '?x '(f ?x))))
+    (t/is (nil? (unify '(?x ?y) '((f ?y) (f ?x)))))
+    (t/is (nil? (unify '(?x ?y ?z) '((?y ?z) (?x ?z) (?x ?y))))))
+  #+end_src
+
+- この場合、単にマッチ失敗にするように実装するのが簡単
+  #+begin_src clojure
+  (def ^:dynamic *occurs-check* true)
+
+  (defn occur? [sym x bindings]
+    (cond
+      (nil? x) false
+      (= sym x) true
+      (and (variable? x) (find bindings x)) (occur? sym (get bindings x) bindings)
+      (sequential? x) (or (occur? sym (first x) bindings)
+                          (occur? sym (cdr x) bindings))))
+
+  (defn unify-variable [sym x bindings]
+    (cond
+      (find bindings sym) (unify (sym bindings) x bindings)
+      (and (variable? x) (find bindings x)) (unify sym (x bindings) bindings)
+      (and *occurs-check* (occur? sym x bindings)) nil
+      :else (assoc bindings sym x)))
+  #+end_src
+
+** Prolog
+- (実装したけどまだ解説できる程理解できてない)
+- こういうのが動くようになった
+  #+begin_src clojure
+  (t/deftest ?-test
+    (do
+      (sut/clear-db)
+      (let [pred 'show-prolog-vars
+            clause sut/show-prolog-vars]
+        (swap! sut/db-clauses assoc pred clause))
+      (sut/<- (member ?item (?x . ?rest)) (member ?item ?rest))
+      (sut/<- (member ?item (?item . ?rest)))
+
+      (sut/<- (length () 0))
+      (sut/<- (length (?x . ?y) (1 + ?n)) (length ?y ?n)))
+
+    (t/is (= (lines "Yes" "No.")
+             (with-out-str
+               (with-in-str ";"
+                 (sut/?- (member 2 (1 2 3)))))))
+
+    (t/is (= (lines "?list = (2 . ?rest1)"
+                    "?list = (?x5 . (2 . ?rest6))"
+                    "?list = (?x5 . (?x10 . (2 . ?rest11)))"
+                    "No.")
+             (let [gensym-cnt (atom 0)]
+               (with-redefs [gensym #(-> % (str (swap! gensym-cnt inc)) symbol)]
+                 (with-out-str
+                   (with-in-str (lines ";" ";" ".")
+                     (sut/?- (member 2 ?list))))))))
+
+    (t/is (= (lines "?item = ?item2"
+                    "?list = (?item2 . ?rest1)"
+                    "?item = ?item7"
+                    "?list = (?x5 . (?item7 . ?rest6))"
+                    "?item = ?item12"
+                    "?list = (?x5 . (?x10 . (?item12 . ?rest11)))"
+                    "No.")
+             (let [gensym-cnt (atom 0)]
+               (with-redefs [gensym #(-> % (str (swap! gensym-cnt inc)) symbol)]
+                 (with-out-str
+                   (with-in-str (lines ";" ";" ".")
+                     (sut/?- (member ?item ?list))))))))
+
+    (t/is (= (lines "?n = (1 + (1 + (1 + (1 + 0))))" "No.")
+             (with-out-str
+               (with-in-str (lines ";" ".")
+                 (sut/?- (length (a b c d) ?n))))))
+
+    (t/is (= (lines "?list = (?x2 . (?x5 . (nil)))" "No.")
+             (let [gensym-cnt (atom 0)]
+               (with-redefs [gensym #(-> % (str (swap! gensym-cnt inc)) symbol)]
+                 (with-out-str
+                   (with-in-str (lines ";" ".")
+                     (sut/?- (length ?list (1 + (1 + 0))))))))))
+
+    (t/is (= (lines "?l = (?x2 . (?x5 . (nil)))" "No.")
+             (let [gensym-cnt (atom 0)]
+               (with-redefs [gensym #(-> % (str (swap! gensym-cnt inc)) symbol)]
+                 (with-out-str
+                   (with-in-str (lines ";" ".")
+                     (sut/?- (length ?l (1 + (1 + 0)))))))))))
+  #+end_src
+
+* まとめ
+- 最近conao3の魂が震えたPrologを紹介した
+  - Lispと共に「人工知能用言語」として同じ時代を戦った戦友
+  - 手続き型言語全盛時代から関数型言語が受け入れられるまで20年近くかかった
+  - 次の20年に来るパラダイムチェンジは「論理型言語」
+  - 我々Lisperの近い位置にある。(実装も近い)
+    - Scheme: [[https://docs.racket-lang.org/minikanren/index.html][MiniKanren]]
+    - Clojure: [[https://github.com/clojure/core.logic][clojure.core.logic]] (MiniKanrenのClojureポート)
+    - CommonLisp: CommonProlog, AllegroProlog,,, - [[https://www.cliki.net/prolog][CLiki - Prolog]]
+      - というかOnLispにCommonLispで[[https://www.asahi-net.or.jp/~kc7k-nd/onlispjhtml/prolog.html][Prolog実装する章]]ありました (この文書いてるときに知った)
+- Prologは以下の順でインクリメンタルに実装できる
+  - パターンマッチ
+  - 単一化 (unify)
+  - Prologインターフェース (表記, DB, 評価)
+- 興味があればぜひvim-jp Slackの =#lang-prolog= へ!
+  - ?? 「日本語でPrologの話をしたいならvim-jpのSlackが一番活発です」
+* 参考
+- [[https://github.com/norvig/paip-lisp][norvig/paip-lisp]]
+- [[https://gihyo.jp/dev/serial/01/enjoy-pg/0002][Prologをご存じですか？ - gihyo.jp]]
+- [[https://www.silex.jp/library/blog/20150508-1][第五世代のはなし - silex.jp]]
+- [[https://nw.tsuda.ac.jp/lec/prolog/intro/][Prolog入門 - nw.tsuda.ac.jp]]
+- [[https://www.kindaikagaku.co.jp/book_list/detail/9784764901650/][Prologへの入門 - 近代科学社]]
+- AIプログラミング - 近代科学社
+- [[https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/h28/html/nc142120.html][第1部　特集　IoT・ビッグデータ・AI～ネットワークとデータが創造する新たな価値～ - 総務省]]
