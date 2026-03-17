@@ -563,6 +563,44 @@ org-babel-execute:clojure
   - Prologインターフェース (表記, DB, 評価)
 - 興味があればぜひvim-jp Slackの =#lang-prolog= へ!
   - ?? 「日本語でPrologの話をしたいならvim-jpのSlackが一番活発です」
+* 質疑応答
+** =^:binding= の意味は？
+#+begin_src clojure
+(def ^:dynamic *occurs-check* true)
+;;=> #'user/*occurs-check*
+
+(def occurs-check true)
+;;=> #'user/occurs-check
+
+(binding [*occurs-check* 1]
+  *occurs-check*)
+;;=> 1
+
+(binding [occurs-check 1]
+  occurs-check)
+;;=> 1. Unhandled java.lang.IllegalStateException
+;;      Can't dynamically bind non-dynamic var: user/occurs-check
+#+end_src
+
+=^:dynamic= は単にマーカーですって返答したんですが、普通に意味ありました。。
+=binding= で変更するためには =^:dynamic= が必要です。
+
+#+begin_src clojure
+(do
+  (alter-var-root #'*occurs-check* (constantly 1))
+  *occurs-check*)
+;;=> 1
+
+(do
+  (alter-var-root #'occurs-check (constantly 1))
+  occurs-check)
+;;=> 1
+#+end_src
+
+関係ないのは =alter-var-root= でした
+** 作ってみたPrologで何か実用的なものを作ってますか？
+いいえ。
+
 * 参考
 - [[https://github.com/norvig/paip-lisp][norvig/paip-lisp]]
 - [[https://gihyo.jp/dev/serial/01/enjoy-pg/0002][Prologをご存じですか？ - gihyo.jp]]
