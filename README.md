@@ -1,4 +1,12 @@
-# org-slide
+<p align="center"><img src="docs/assets/banner.png" alt="org-slide: Presentation slides written in Org mode, viewable in Emacs or exported to HTML" width="880"></p>
+
+<p align="center"><strong>Presentation slides written in Org mode, viewable in Emacs or exported to HTML</strong></p>
+
+<p align="center"><a href="https://github.com/conao3/org-slide/stargazers"><img src="https://img.shields.io/github/stars/conao3/org-slide?style=flat" alt="GitHub stars"></a></p>
+
+<p align="center"><a href="#presentations">Presentations</a> | <a href="#usage">Usage</a> | <a href="#license">License</a></p>
+
+<h1>org-slide</h1>
 
 A collection of presentation slides written in Org mode.
 
